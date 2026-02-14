@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mistake Wins</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gradient-to-br from-indigo-600 to-purple-700 min-h-screen flex items-center justify-center">
+
+    <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-xl text-center">
+
+        <h1 class="text-3xl font-bold mb-4">🎮 Mistake Wins</h1>
+
+        <!-- START -->
+        <div id="startScreen">
+            <p class="mb-4 font-semibold">Choose Difficulty</p>
+            <div class="space-y-3">
+                <button onclick="startGame('easy')" class="w-full bg-green-500 text-white p-3 rounded-xl">Easy</button>
+                <button onclick="startGame('medium')"
+                    class="w-full bg-yellow-500 text-white p-3 rounded-xl">Medium</button>
+                <button onclick="startGame('hard')" class="w-full bg-red-500 text-white p-3 rounded-xl">Hard</button>
+            </div>
+        </div>
+
+        <!-- GAME -->
+        <div id="gameScreen" class="hidden">
+
+            <p class="text-gray-600 mb-3">Choose the WRONG answer 😄</p>
+
+            <div class="flex justify-between mb-3 text-sm font-semibold">
+                <div>Score: <span id="score">0</span></div>
+                <div>Level: <span id="level"></span></div>
+                <div>Round: <span id="round">1</span>/3</div>
+                <div>Q: <span id="qnum">1</span>/10</div>
+                <div>Time: <span id="time">12</span>s</div>
+            </div>
+
+            <div id="question" class="text-xl font-bold mb-5"></div>
+            <div id="options" class="grid grid-cols-2 gap-3"></div>
+            <div id="msg" class="mt-4 font-bold"></div>
+
+            <div id="nextGameBox" class="hidden mt-6">
+                <button onclick="resetGame()" class="bg-purple-600 text-white px-6 py-3 rounded-xl font-semibold">
+                    ▶ Next Game
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { q: "Capital of Canada?", a: "ottawa", o: ["Toronto", "Ottawa", "Vancouver", "Paris"] },
+            { q: "Which is a fruit?", a: "apple", o: ["Apple", "Potato", "Onion", "Carrot"] },
+            { q: "Gas we breathe?", a: "oxygen", o: ["Oxygen", "CO2", "Neon", "Helium"] },
+            { q: "Planet with rings?", a: "saturn", o: ["Mars", "Saturn", "Earth", "Venus"] },
+            { q: "HTML is for?", a: "web", o: ["Web", "Music", "Games", "Math"] },
+            { q: "Opposite of victory?", a: "defeat", o: ["Win", "Defeat", "Score", "Prize"] },
+            { q: "Square root 49?", a: "7", o: ["6", "7", "8", "9"] },
+            { q: "Which is metal?", a: "iron", o: ["Iron", "Plastic", "Wood", "Paper"] },
+            { q: "Bird can?", a: "fly", o: ["Fly", "Drive", "Cook", "Code"] },
+            { q: "Language of Brazil?", a: "portuguese", o: ["Spanish", "Portuguese", "French", "German"] },
+            { q: "Largest ocean?", a: "pacific", o: ["Pacific", "Indian", "Arctic", "Atlantic"] },
+            { q: "Plural of mouse?", a: "mice", o: ["Mice", "Mouses", "Mouse", "Meeses"] },
+            { q: "Sun rises in?", a: "east", o: ["East", "West", "North", "South"] },
+            { q: "Fastest land animal?", a: "cheetah", o: ["Dog", "Horse", "Cheetah", "Lion"] },
+            { q: "Water formula?", a: "h2o", o: ["H2O", "CO2", "NaCl", "O2"] },
+            { q: "Largest mammal?", a: "blue whale", o: ["Elephant", "Blue whale", "Giraffe", "Horse"] },
+            { q: "Which is programming language?", a: "python", o: ["Python", "Eagle", "Shark", "Lion"] },
+            { q: "Color of grass?", a: "green", o: ["Green", "Blue", "Black", "Pink"] },
+            { q: "2+5=?", a: "7", o: ["6", "7", "8", "9"] },
+            { q: "5×6=?", a: "30", o: ["28", "29", "30", "32"] },
+            { q: "Unit of force?", a: "newton", o: ["Newton", "Volt", "Watt", "Ohm"] },
+            { q: "Binary of 2?", a: "10", o: ["10", "11", "01", "00"] },
+            { q: "Triangle sides?", a: "3", o: ["2", "3", "4", "5"] },
+            { q: "Days in week?", a: "7", o: ["5", "6", "7", "8"] },
+            { q: "Which can swim?", a: "fish", o: ["Fish", "Cow", "Tiger", "Goat"] },
+            { q: "Opposite of big?", a: "small", o: ["Small", "Tall", "Wide", "Long"] },
+            { q: "Which is body part?", a: "hand", o: ["Hand", "Table", "Car", "Phone"] },
+            { q: "Which is color?", a: "blue", o: ["Blue", "Chair", "Stone", "Bread"] },
+            { q: "JS stands for?", a: "javascript", o: ["Java", "Javascript", "Json", "Jscript"] },
+            { q: "Device to compute?", a: "computer", o: ["Computer", "Fan", "Cup", "Pen"] }
+        ];
+
+        let pool = [], roundSet = [];
+        let score = 0, round = 1, qIndex = 0, timer, timeLeft = 12;
+
+        function startGame(lvl) {
+            document.getElementById("level").innerText = lvl.toUpperCase();
+            document.getElementById("startScreen").classList.add("hidden");
+            document.getElementById("gameScreen").classList.remove("hidden");
+            document.getElementById("nextGameBox").classList.add("hidden");
+
+            pool = [...questions];
+            score = 0; round = 1;
+            update();
+            newRound();
+        }
+
+        function shuffle(a) { return a.sort(() => Math.random() - 0.5); }
+
+        function newRound() {
+            if (round > 3 || pool.length < 10) { endGame(); return; }
+            qIndex = 0;
+            shuffle(pool);
+            roundSet = pool.splice(0, 10);
+            document.getElementById("round").innerText = round;
+            loadQ();
+        }
+
+        function loadQ() {
+            const q = roundSet[qIndex];
+            document.getElementById("qnum").innerText = qIndex + 1;
+            document.getElementById("question").innerText = q.q;
+
+            const box = document.getElementById("options");
+            box.innerHTML = "";
+            shuffle([...q.o]).forEach(opt => {
+                const b = document.createElement("button");
+                b.className = "bg-indigo-500 hover:bg-indigo-600 text-white p-3 rounded-xl";
+                b.innerText = opt;
+                b.onclick = () => choose(opt.toLowerCase());
+                box.appendChild(b);
+            });
+            startTimer();
+        }
+
+        function choose(v) {
+            clearInterval(timer);
+            if (v === roundSet[qIndex].a) { score -= 5; show("❌ Correct — penalty", "text-red-600"); }
+            else { score += 10; show("✅ Nice mistake!", "text-green-600"); }
+            update(); next();
+        }
+
+        function startTimer() {
+            timeLeft = 12;
+            document.getElementById("time").innerText = timeLeft;
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById("time").innerText = timeLeft;
+                if (timeLeft <= 0) { clearInterval(timer); score -= 5; next(); }
+            }, 1000);
+        }
+
+        function next() {
+            qIndex++;
+            if (qIndex >= 10) { round++; setTimeout(newRound, 700); }
+            else setTimeout(loadQ, 400);
+        }
+
+        function update() {
+            document.getElementById("score").innerText = score;
+        }
+
+        function show(t, c) {
+            const m = document.getElementById("msg");
+            m.className = "mt-4 font-bold " + c;
+            m.innerText = t;
+        }
+
+        function endGame() {
+            clearInterval(timer);
+            document.getElementById("question").innerText = "🏁 Game Over";
+            document.getElementById("options").innerHTML = "";
+            show("Final Score: " + score, "text-purple-700");
+            document.getElementById("nextGameBox").classList.remove("hidden");
+        }
+
+        function resetGame() {
+            document.getElementById("gameScreen").classList.add("hidden");
+            document.getElementById("startScreen").classList.remove("hidden");
+        }
+    </script>
+
+</body>
+
+</html>
